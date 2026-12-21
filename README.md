@@ -1,3 +1,5 @@
+
+
 # AI QA Automation Framework (Web UI + REST API)
 
 An end-to-end **Agentic QA Automation Framework** powered by **Claude Code Subagents**, **Playwright** (Web UI & `APIRequestContext`), **Pytest**, **Jira REST API**, **Postman MCP**, and **Python Policy Gates** (`bug_gate.py` & `git_gate.py`).
@@ -84,6 +86,11 @@ Open Claude Code in this project directory and run either pipeline:
 ```text
 Run full UI QA for QP-5
 ```
+## Demo Video
+
+▶️ **[Watch Full End-to-End Web UI QA Walkthrough (Google Drive)](https://drive.google.com/file/d/1zY5HKxXSMvNfNrFiFKAZgQrqHtTcp-pF/view?usp=sharing)**
+
+> Demonstrates running `Run full UI QA for QP-5` from Jira intake and test plan generation to live Playwright MCP exploration, self-healing execution, and policy-gated Git push.
 
 ---
 
