@@ -1,0 +1,110 @@
+# AI QA Automation Framework (Web UI + REST API)
+
+An end-to-end **Agentic QA Automation Framework** powered by **Claude Code Subagents**, **Playwright** (Web UI & `APIRequestContext`), **Pytest**, **Jira REST API**, **Postman MCP**, and **Python Policy Gates** (`bug_gate.py` & `git_gate.py`).
+
+It reviews Jira user stories, generates `.docx` UI & API test plans, scaffolds Page Object Model (POM) and API Service code dynamically, self-heals flaky locators, logs Jira bugs with screenshots, generates HTML status/sign-off reports, and safely manages Git pushes.
+
+---
+
+## Step 1: Environment & Dependencies Setup
+
+1. **Clone the repository**
+   ```bash
+   git clone https://github.com/qureshi09/agentic-qa-automation.git
+   cd agentic-qa-automation
+   ```
+
+2. **Create `.env` in the project root**
+   ```env
+   JIRA_BASE_URL=https://atlassian.net
+   JIRA_EMAIL=your-email@example.com
+   JIRA_API_TOKEN=your_jira_api_token
+   POSTMAN_API_TOKEN=your_postman_api_token
+
+   APP_BASE_URL=https://example.com
+   APP_EMAIL=testuser@example.com
+   APP_PASSWORD=your_test_password
+
+   API_BASE_URL=https://example.com
+   API_PLATFORM=web
+
+   GITHUB_USERNAME=your-github-username
+   GITHUB_EMAIL=your-email@example.com
+   GITHUB_REPO_URL=https://github.com
+   ```
+---
+
+## Reset / Clean Reinstall (If Setup Breaks)
+
+If your virtual environment, MCP cache, or generated artifacts get corrupted and you want a clean slate:
+
+```bash
+rm -rf .venv .venv* .playwright-mcp automation reports jira-data logs __pycache__ .pytest_cache
+```
+
+After cleaning, re-run **Step 3** (create `.venv`, install dependencies, and verify MCP servers).
+
+
+3. **Create a Python virtual environment & install dependencies**
+   ```bash
+   python3 -m venv .venv
+   source .venv/bin/activate
+   pip install pytest pytest-playwright pytest-html pytest-xdist python-dotenv python-docx
+   playwright install
+   ```
+
+4. **Verify CLI utilities & policy gates**
+   ```bash
+   .venv/bin/python fetch_jira.py --help
+   .venv/bin/python scripts/git_gate.py --allow-direct-main
+   ```
+
+5. **Configure MCP Servers (Playwright & Postman)**
+   - **Add Playwright MCP** *(for live browser auto-exploration & self-healing)*:
+     ```bash
+     claude mcp add playwright -- npx @playwright/mcp@latest
+     ```
+   - **Add Postman MCP** *(for REST API endpoint & schema discovery)*:
+     ```bash
+     set -a && source .env && set +a
+     claude mcp add --transport http postman https://mcp.postman.com/mcp --header "Authorization: Bearer $POSTMAN_API_TOKEN"
+     ```
+   - **Verify both MCP servers are connected:**
+     ```bash
+     claude mcp list
+     ```
+
+---
+
+## Step 2: Run Everything in Claude Code with One Short Command
+
+Open Claude Code in this project directory and run either pipeline:
+
+### Option A: Run Full Web UI QA Pipeline
+```text
+Run full UI QA for QP-5
+```
+
+---
+
+### Option B: Run Full REST API QA Pipeline
+```text
+Run full API QA for QP-5
+```
+
+---
+
+## Repository Structure
+
+```text
+├── .claude/agents/       # 11 specialized UI, API, Bug, Status & Git subagents
+├── scripts/
+│   ├── bug_gate.py       # Blocks unmasked secrets, missing screenshots & duplicate bugs
+│   └── git_gate.py       # Blocks direct main pushes, leaked secrets, raw locators & sleeps
+├── fetch_jira.py         # Jira REST API v3 client & .docx test plan builder
+├── CLAUDE.md             # One-command UI & API pipeline shortcuts
+├── .gitignore
+└── README.md
+```
+
+> **Note:** `automation/`, `reports/`, and `jira-data/` are gitignored and generated dynamically when you run the pipeline on a ticket.
