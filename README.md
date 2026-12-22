@@ -2,7 +2,7 @@
 
 An end-to-end **Agentic QA Automation Framework** powered by **Claude Code Subagents**, **Playwright** (Web UI & `APIRequestContext`), **Pytest**, **Jira REST API**, **Postman MCP**, **Figma MCP**, and **Python Policy Gates** (`bug_gate.py` & `git_gate.py`).
 
-It reviews Jira user stories, generates `.docx` UI & API test plans, audits Figma designs against live pages, scaffolds Page Object Model (POM) and API Service code dynamically, self-heals flaky locators, logs Jira bugs with screenshots, generates HTML status/sign-off reports, and safely manages Git pushes.
+It reviews Jira user stories, Figma-to-live UI audits, generates `.docx` UI & API test plans, audits Figma designs against live pages, scaffolds Page Object Model (POM) and API Service code dynamically, self-heals flaky locators, logs Jira bugs with screenshots, generates HTML status/sign-off reports, and safely manages Git pushes.
 
 ---
 
