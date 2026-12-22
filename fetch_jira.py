@@ -154,11 +154,15 @@ def build_docx(json_path, output_path=None):
     doc.add_heading("6. Test Scenarios", level=1)
     for group in data.get("scenario_groups", []):
         doc.add_heading(group.get("group_name", "Scenarios"), level=2)
-        add_styled_table(
-            doc,
-            ["#", "Requirement", "Scenario", "Test Steps", "Expected Verification", "Priority"],
-            group.get("cases", [])
+        cases = group.get("cases", [])
+        has_suite = any(len(c) >= 7 for c in cases)
+        headers = (
+            ["#", "Requirement", "Scenario", "Test Steps", "Expected Verification", "Priority", "Suite"]
+            if has_suite
+            else ["#", "Requirement", "Scenario", "Test Steps", "Expected Verification", "Priority"]
         )
+        rows = [list(c[:6]) + ([c[6]] if has_suite else []) for c in cases]
+        add_styled_table(doc, headers, rows)
 
     doc.add_heading("7. Overlay / Latency & Fallback Testing", level=1)
     for item in data.get("latency_fallback", []):

@@ -21,11 +21,12 @@ When given a Jira ticket number (e.g., QP-4):
 - **Sequential Case IDs:** Number every test case sequentially as `TC-01`, `TC-02`, `TC-03`, ... across the entire plan.
 - **100% AC Traceability:** Every Acceptance Criterion (`AC-1`, `AC-2`, ...) in the story MUST map to at least one dedicated `P0` test case.
 - **Mandatory 5 Scenario Groups (Never skip any group):**
-  1. `6.1 Functional / Happy Path` (Core end-to-end flows — `P0`)
-  2. `6.2 Negative & Validation Scenarios` (Empty inputs, invalid formats, boundary limits, unauthorized access — `P0` / `P1`)
-  3. `6.3 UI/UX & Copy Verification` (Labels, placeholders, exact error messages, layout alignment — `P1`)
-  4. `6.4 Edge Cases & Session/State Handling` (Browser back/refresh, duplicate clicks, expired/invalid session — `P1`)
-  5. `6.5 Localization & Accessibility` (Keyboard tab/enter navigation, focus order, locale strings — `P2`)
+  1. `6.1 Functional / Happy Path` (Core end-to-end flows — `P0` -> tag `smoke` for primary flow, `sanity` for post-deploy check)
+  2. `6.2 Negative & Validation Scenarios` (Empty inputs, invalid formats, boundary limits, unauthorized access — `P0` / `P1` -> `regression`)
+  3. `6.3 UI/UX & Copy Verification` (Labels, placeholders, exact error messages, layout alignment — `P1` -> `sanity` for critical UI presence, `regression` for full copy/layout)
+  4. `6.4 Edge Cases & Session/State Handling` (Browser back/refresh, duplicate clicks, expired/invalid session — `P1` -> `regression`)
+  5. `6.5 Localization & Accessibility` (Keyboard tab/enter navigation, focus order, locale strings — `P2` -> `regression`)
+- **Suite Grouping (`smoke`, `regression`, `sanity`):** Every test case in `scenario_groups` MUST include a 7th suite tag (`smoke`, `regression`, or `sanity`), and the summary must report counts per suite.
 - **Strict Priority Definitions:**
   - `P0`: Core happy path & critical security/auth blockers (must pass for sign-off).
   - `P1`: Negative validations, error states, edge cases, and UI copy checks.
@@ -51,7 +52,32 @@ When given a Jira ticket number (e.g., QP-4):
        {
          "group_name": "6.1 Functional / Happy Path",
          "cases": [
-           ["TC-01", "AC-1", "Verify happy path", "1. Step one\n2. Step two", "Expected result", "P0"]
+           ["TC-01", "AC-1", "Verify happy path", "1. Step one\n2. Step two", "Expected result", "P0", "smoke"],
+           ["TC-02", "AC-1", "Post-deploy core screen check", "1. Open target page", "Core screen renders cleanly", "P0", "sanity"]
+         ]
+       },
+       {
+         "group_name": "6.2 Negative & Validation Scenarios",
+         "cases": [
+           ["TC-03", "AC-2", "Invalid input validation", "1. Enter invalid data\n2. Submit", "Validation error shown", "P1", "regression"]
+         ]
+       },
+       {
+         "group_name": "6.3 UI/UX & Copy Verification",
+         "cases": [
+           ["TC-04", "AC-3", "Verify labels and error copy", "1. Inspect form labels and messages", "Exact expected copy displayed", "P1", "regression"]
+         ]
+       },
+       {
+         "group_name": "6.4 Edge Cases & Session/State Handling",
+         "cases": [
+           ["TC-05", "AC-4", "Refresh and session state check", "1. Refresh page after action", "State preserved or handled cleanly", "P1", "regression"]
+         ]
+       },
+       {
+         "group_name": "6.5 Localization & Accessibility",
+         "cases": [
+           ["TC-06", "AC-5", "Keyboard navigation check", "1. Tab through controls", "Focus order is logical", "P2", "regression"]
          ]
        }
      ],
@@ -62,4 +88,4 @@ When given a Jira ticket number (e.g., QP-4):
    }
    ```
 5. Run `.venv/bin/python fetch_jira.py --docx jira-data/<TICKET-KEY>-testplan.json` via Bash to build the Word file.
-6. Open `reports/<TICKET-KEY>-test-plan.docx` using `open reports/<TICKET-KEY>-test-plan.docx` and print a brief summary of covered test cases (by P0/P1/P2 count) and open questions in the terminal.
+6. Open `reports/<TICKET-KEY>-test-plan.docx` using `open reports/<TICKET-KEY>-test-plan.docx` and print a brief summary of covered test cases (by P0/P1/P2 and smoke/regression/sanity counts) and open questions in the terminal.

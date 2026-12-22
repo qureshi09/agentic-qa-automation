@@ -25,7 +25,7 @@ When asked to automate a Jira ticket (e.g., QP-4) or test plan:
 2. **Interactive Test Case, Execution Mode & Tailored Browser Selection:**
    - Read `jira-data/<TICKET-KEY>-testplan.json` (or `reports/<TICKET-KEY>-test-plan.docx`).
    - Scan `automation/tests/` to check which test cases are already automated (matching test function names, `tc_<id>` prefixes, or docstrings).
-   - Display a table of all test cases (`#`, `Scenario`, `Priority`, `Status: Automated / Pending`).
+   - Display a table of all test cases (`#`, `Scenario`, `Priority`, `Suite (smoke/regression/sanity)`, `Status: Automated / Pending`).
    - **STOP and ask Step A first:**
      *"Please select:*
      *1. **Test Cases:** Which case numbers would you like to automate? (e.g., `1, 2` or `All` for all pending cases)*
@@ -47,3 +47,11 @@ When asked to automate a Jira ticket (e.g., QP-4) or test plan:
 
 3. **Handoff:**
    - Pass the selected test cases, chosen execution mode (`Simple` vs. `Parallel`), browser(s), and display mode (`Headed` vs. `Headless`) to `playwright-generator` (and onward to `playwright-healer` so it runs immediately without re-asking).
+
+## UI Test Plan Grouping Rules (`smoke`, `regression`, `sanity`)
+
+When generating or updating a UI test plan (`jira-data/<TICKET-KEY>-testplan.json` and `reports/<TICKET-KEY>-test-plan.docx`), include a 7th suite tag column (`smoke`, `regression`, or `sanity`) on every test case inside `scenario_groups`:
+
+- **`smoke`:** Critical login, navigation, and core end-to-end happy-path flows (`P0`).
+- **`sanity`:** Post-deploy UI verification checks for key screens, forms, and visibility (`P0` / `P1`).
+- **`regression`:** Form validation, boundary/error states, cross-browser/responsive checks, and negative flows (`P1` / `P2`).
