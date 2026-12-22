@@ -23,11 +23,12 @@ When given a Jira ticket number (e.g., QP-4):
 - **Sequential API Case IDs:** Number every API test case sequentially as `API-TC-01`, `API-TC-02`, `API-TC-03`, ... across the entire plan.
 - **100% AC Traceability:** Every Acceptance Criterion (`AC-1`, `AC-2`, ...) in the story MUST map to at least one dedicated `P0` API test case.
 - **Mandatory 5 API Scenario Groups (Never skip any group; never include browser UI steps):**
-  1. `6.1 Positive & Contract / Schema Validation` (Valid `200`/`201` responses, exact JSON keys, data types, non-null fields — `P0`)
-  2. `6.2 Authentication, Authorization & Headers` (`401` missing/expired/malformed token, `403` insufficient permissions, missing/wrong `Content-Type` or `Accept` headers — `P0` / `P1`)
-  3. `6.3 Request Body, Query Params & Boundary Validations` (`400`/`422` missing required fields, empty strings/nulls, wrong field types, min/max length boundaries, SQL/XSS payload sanitization — `P0` / `P1`)
-  4. `6.4 HTTP Methods, Routing & Resource States` (`404` non-existent resource ID, `405` unsupported HTTP method, `409` duplicate resource creation / idempotency — `P1`)
-  5. `6.5 Rate Limiting, Timeout & Error Payload Format` (`429` rate limit handling, consistent error JSON structure without stack-trace leakage — `P2`)
+  1. `6.1 Positive & Contract / Schema Validation` (Valid `200`/`201` responses, exact JSON keys, data types, non-null fields — `P0` -> tag `smoke` for core happy path, `sanity` for post-deploy contract check)
+  2. `6.2 Authentication, Authorization & Headers` (`401` missing/expired/malformed token, `403` insufficient permissions, missing/wrong `Content-Type` or `Accept` headers — `P0` / `P1` -> `smoke` for auth check, `regression` for header/permission matrix)
+  3. `6.3 Request Body, Query Params & Boundary Validations` (`400`/`422` missing required fields, empty strings/nulls, wrong field types, min/max length boundaries, SQL/XSS payload sanitization — `P0` / `P1` -> `regression`)
+  4. `6.4 HTTP Methods, Routing & Resource States` (`404` non-existent resource ID, `405` unsupported HTTP method, `409` duplicate resource creation / idempotency — `P1` -> `regression`, `sanity` for existence/routing)
+  5. `6.5 Rate Limiting, Timeout & Error Payload Format` (`429` rate limit handling, consistent error JSON structure without stack-trace leakage — `P2` -> `regression`)
+- **Suite Grouping (`smoke`, `regression`, `sanity`):** Every test case in `scenario_groups` MUST include a suite group tag (`smoke`, `regression`, or `sanity`) in its 7th column/element, and the selection table/summary must report counts by `smoke`, `regression`, and `sanity` (e.g., `P0` -> `smoke`/`sanity`, `P1`/`P2` -> `regression`).
 - **Strict Priority Definitions:**
   - `P0`: Core endpoint happy path, response schema contract, and critical auth blockers.
   - `P1`: Field/header validations, boundary limits, `400`/`401`/`403`/`404`/`405` error handling.
@@ -53,7 +54,34 @@ When given a Jira ticket number (e.g., QP-4):
        {
          "group_name": "6.1 Positive & Contract / Schema Validation",
          "cases": [
-           ["API-TC-01", "AC-1", "POST /endpoint - Valid payload returns 200 & valid schema", "1. Send POST request with valid headers and JSON body\n2. Verify status code and response JSON schema", "Status 200 OK; response contains expected keys and valid data types", "P0"]
+           ["API-TC-01", "AC-1", "POST /endpoint - Valid payload returns 200 & valid schema", "1. Send POST request with valid headers and JSON body\n2. Verify status code and response JSON schema", "Status 200 OK; response contains expected keys and valid data types", "P0", "smoke"],
+           ["API-TC-02", "AC-1", "GET /endpoint/health - Post-deploy contract check", "1. Send GET request with valid auth header\n2. Verify status and required response keys", "Status 200 OK; schema matches contract", "P0", "sanity"]
+         ]
+       },
+       {
+         "group_name": "6.2 Authentication, Authorization & Headers",
+         "cases": [
+           ["API-TC-03", "AC-2", "GET /endpoint - Missing token returns 401", "1. Send GET without Authorization header", "Status 401 Unauthorized", "P0", "smoke"],
+           ["API-TC-04", "AC-2", "POST /endpoint - Wrong Content-Type returns 415/400", "1. Send text/plain body", "Status 415 or 400", "P1", "regression"]
+         ]
+       },
+       {
+         "group_name": "6.3 Request Body, Query Params & Boundary Validations",
+         "cases": [
+           ["API-TC-05", "AC-3", "POST /endpoint - Missing required field returns 400/422", "1. Omit required field in JSON body", "Status 400 or 422 with field validation error", "P1", "regression"]
+         ]
+       },
+       {
+         "group_name": "6.4 HTTP Methods, Routing & Resource States",
+         "cases": [
+           ["API-TC-06", "AC-4", "GET /endpoint/nonexistent - Returns 404", "1. Request unknown resource ID", "Status 404 Not Found", "P1", "sanity"],
+           ["API-TC-07", "AC-4", "DELETE /endpoint - Unsupported method returns 405", "1. Send unsupported HTTP verb", "Status 405 Method Not Allowed", "P1", "regression"]
+         ]
+       },
+       {
+         "group_name": "6.5 Rate Limiting, Timeout & Error Payload Format",
+         "cases": [
+           ["API-TC-08", "AC-5", "POST /endpoint - Burst requests trigger 429 or clean error JSON", "1. Send burst requests\n2. Check no stack trace leaks", "Status 429 or structured error JSON without stack trace", "P2", "regression"]
          ]
        }
      ],
@@ -64,5 +92,5 @@ When given a Jira ticket number (e.g., QP-4):
    }
    ```
 5. Run `.venv/bin/python fetch_jira.py --api-docx jira-data/<TICKET-KEY>-api-testplan.json` via Bash to build **`reports/<TICKET-KEY>-api-test-plan.docx`**.
-6. Open `reports/<TICKET-KEY>-api-test-plan.docx` using `open reports/<TICKET-KEY>-api-test-plan.docx`, print a summary of covered API test cases (by P0/P1/P2 count), and ask:
+6. Open `reports/<TICKET-KEY>-api-test-plan.docx` using `open reports/<TICKET-KEY>-api-test-plan.docx`, print a summary of covered API test cases (by P0/P1/P2 and smoke/regression/sanity counts), and ask:
    *"API Test Plan generated (`reports/<TICKET-KEY>-api-test-plan.docx`). Would you like to proceed to `api-automator` to select and automate cases? (Yes/No)"*

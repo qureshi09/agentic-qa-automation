@@ -20,7 +20,7 @@ When asked to automate API tests for a Jira ticket (e.g., "Automate API tests fo
 
 3. **Check Duplicates & Ask User Which Cases to Automate:**
    - Scan `automation/tests/api/` to check which `API-TC-XX` cases are already automated.
-   - Display a clean table (`#`, `API TC ID`, `Module & Ticket`, `Endpoint / Scenario`, `Priority`, `Status: Automated / Pending`).
+   - Display a clean table (`#`, `API TC ID`, `Module & Ticket`, `Endpoint / Scenario`, `Priority`, `Suite (smoke/regression/sanity)`, `Status: Automated / Pending`).
    - **STOP and ask the user:**
      *"Which API test cases from `reports/<TICKET-KEY>-api-test-plan.docx` would you like to automate? (Enter case numbers e.g. `1, 2`, `P0 only`, or `All` for all pending cases.)"*
    - Wait for the user's reply before writing code.
@@ -29,7 +29,7 @@ When asked to automate API tests for a Jira ticket (e.g., "Automate API tests fo
    - Store reusable request payloads and negative payload variations in `automation/data/<module_name>_payloads.py` (reading credentials/tokens from `.env`).
    - Create or reuse modular Service Object classes in `automation/services/<module_name>_service.py` inheriting from `core.base_api.BaseAPI`.
    - Create or append to `automation/tests/api/test_<module_name>_<TICKET-KEY>_api.py`:
-     - Name functions strictly with module, ticket, and TC ID: `def test_api_<module>_<ticket>_tc_01_<slug>(...)` and include `[<TICKET-KEY> | <MODULE> | API-TC-01]` in the docstring.
+     - Decorate every test with its suite marker (`@pytest.mark.smoke`, `@pytest.mark.regression`, or `@pytest.mark.sanity` — registered in `automation/pytest.ini`), name functions strictly with module, ticket, and TC ID: `def test_api_<module>_<ticket>_tc_01_<slug>(...)`, and include `[<TICKET-KEY> | <MODULE> | API-TC-01]` in the docstring.
      - Append ONLY newly selected test cases that do not already exist; never overwrite previously passing tests.
 
 5. **Execute Single API Run & Conditional History Comparison:**

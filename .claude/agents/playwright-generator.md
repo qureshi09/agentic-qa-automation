@@ -23,7 +23,7 @@ When given selected test cases for any ticket/module (along with any chosen exec
      3. `get_by_text(...)` (Only for static non-interactive assertions)
      4. Raw CSS or XPath selectors are **strictly forbidden** unless no accessible attribute exists in the DOM.
    - **Zero Static Sleeps:** Never use `time.sleep()` or `page.wait_for_timeout()`. Always use Playwright web-first assertions (`expect(locator).to_be_visible()`, `expect(page).to_have_url(...)`).
-   - **1-to-1 Test Case Traceability:** Name every test function strictly with its test plan ID: `def test_tc_01_<scenario_slug>(...)` and include `[<TICKET-KEY> | TC-01 | P0]` in its docstring.
+   - **1-to-1 Test Case Traceability:** Decorate every test function with its suite marker (`@pytest.mark.smoke`, `@pytest.mark.regression`, or `@pytest.mark.sanity` — registered in `automation/pytest.ini`), name every test function strictly with its test plan ID: `def test_tc_01_<scenario_slug>(...)`, and include `[<TICKET-KEY> | TC-01 | P0]` in its docstring.
 
 4. **Generate Dynamic POM & Pytest Scripts Inside `automation/` (No Duplicates):**
    - **Reuse Existing POM:** Inspect existing files in `automation/pages/`. If a Page Object, locator, or method already exists for that page/element, reuse it instead of creating duplicates. Create new module Page Objects in `automation/pages/<module_name>_page.py` inheriting from `core.base_page.BasePage` (pass `secret=True` when logging passwords).
