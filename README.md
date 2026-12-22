@@ -1,10 +1,8 @@
+# AI QA Automation Framework (Web UI + REST API + Figma Design Audit)
 
+An end-to-end **Agentic QA Automation Framework** powered by **Claude Code Subagents**, **Playwright** (Web UI & `APIRequestContext`), **Pytest**, **Jira REST API**, **Postman MCP**, **Figma MCP**, and **Python Policy Gates** (`bug_gate.py` & `git_gate.py`).
 
-# AI QA Automation Framework (Web UI + REST API)
-
-An end-to-end **Agentic QA Automation Framework** powered by **Claude Code Subagents**, **Playwright** (Web UI & `APIRequestContext`), **Pytest**, **Jira REST API**, **Postman MCP**, and **Python Policy Gates** (`bug_gate.py` & `git_gate.py`).
-
-It reviews Jira user stories, generates `.docx` UI & API test plans, scaffolds Page Object Model (POM) and API Service code dynamically, self-heals flaky locators, logs Jira bugs with screenshots, generates HTML status/sign-off reports, and safely manages Git pushes.
+It reviews Jira user stories, generates `.docx` UI & API test plans, audits Figma designs against live pages, scaffolds Page Object Model (POM) and API Service code dynamically, self-heals flaky locators, logs Jira bugs with screenshots, generates HTML status/sign-off reports, and safely manages Git pushes.
 
 ---
 
@@ -32,20 +30,8 @@ It reviews Jira user stories, generates `.docx` UI & API test plans, scaffolds P
 
    GITHUB_USERNAME=your-github-username
    GITHUB_EMAIL=your-email@example.com
-   GITHUB_REPO_URL=https://github.com
+   GITHUB_REPO_URL=https://github.com/your-github-username/your-repo.git
    ```
----
-
-## Reset / Clean Reinstall (If Setup Breaks)
-
-If your virtual environment, MCP cache, or generated artifacts get corrupted and you want a clean slate:
-
-```bash
-rm -rf .venv .venv* .playwright-mcp automation reports jira-data logs __pycache__ .pytest_cache
-```
-
-After cleaning, re-run **Step 3** (create `.venv`, install dependencies, and verify MCP servers).
-
 
 3. **Create a Python virtual environment & install dependencies**
    ```bash
@@ -61,8 +47,8 @@ After cleaning, re-run **Step 3** (create `.venv`, install dependencies, and ver
    .venv/bin/python scripts/git_gate.py --allow-direct-main
    ```
 
-5. **Configure MCP Servers (Playwright & Postman)**
-   - **Add Playwright MCP** *(for live browser auto-exploration & self-healing)*:
+5. **Configure MCP Servers (Playwright, Postman & Figma)**
+   - **Add Playwright MCP** *(for live browser auto-exploration, UI audit & self-healing)*:
      ```bash
      claude mcp add playwright -- npx @playwright/mcp@latest
      ```
@@ -71,21 +57,56 @@ After cleaning, re-run **Step 3** (create `.venv`, install dependencies, and ver
      set -a && source .env && set +a
      claude mcp add --transport http postman https://mcp.postman.com/mcp --header "Authorization: Bearer $POSTMAN_API_TOKEN"
      ```
-   - **Verify both MCP servers are connected:**
+   - **Add Figma MCP** *(for Figma-to-Live UI comparison — choose either option)*:
+     - **Option 1 — Official Claude Code Plugin (Recommended):** Run inside Claude Code:
+       ```text
+       /plugin install figma@claude-plugins-official
+       ```
+     - **Option 2 — Remote HTTP MCP Server:**
+       ```bash
+       claude mcp add --transport http figma https://figma.com
+       ```
+     *(After adding, run `/mcp` inside Claude Code and complete the browser OAuth sign-in once.)*
+   - **Verify all MCP servers are connected:**
      ```bash
      claude mcp list
      ```
 
 ---
 
+## Reset / Clean Reinstall (If Setup Breaks)
+
+If your virtual environment, MCP cache, or generated artifacts get corrupted and you want a clean slate:
+
+```bash
+rm -rf .venv .venv* .playwright-mcp automation reports jira-data logs __pycache__ .pytest_cache
+```
+
+After cleaning, re-run **Steps 3–5** above to recreate `.venv`, reinstall dependencies, and verify MCP servers.
+
+---
+
 ## Step 2: Run Everything in Claude Code with One Short Command
 
-Open Claude Code in this project directory and run either pipeline:
+Open Claude Code in this project directory and run any workflow below:
 
-### Option A: Run Full Web UI QA Pipeline
+### Option A: Run Full Web UI QA Pipeline (Includes Figma Audit)
 ```text
 Run full UI QA for QP-5
 ```
+
+### Option B: Run Full REST API QA Pipeline
+```text
+Run full API QA for QP-5
+```
+
+### Option C: Run Standalone Figma vs. Live UI Design Audit
+```text
+Run figma-ui-auditor for QP-4. Fetch the Figma design from Jira, compare it with the live website, list all issues, and ask me which ones to report in Jira. Do NOT run the full QA pipeline.
+```
+
+---
+
 ## Demo Video
 
 ▶️ **[Watch Full End-to-End Web UI QA Walkthrough (Google Drive)](https://drive.google.com/file/d/1zY5HKxXSMvNfNrFiFKAZgQrqHtTcp-pF/view?usp=sharing)**
@@ -94,22 +115,15 @@ Run full UI QA for QP-5
 
 ---
 
-### Option B: Run Full REST API QA Pipeline
-```text
-Run full API QA for QP-5
-```
-
----
-
 ## Repository Structure
 
 ```text
-├── .claude/agents/       # 11 specialized UI, API, Bug, Status & Git subagents
+├── .claude/agents/       # 12 specialized UI, API, Figma Audit, Bug, Status & Git subagents
 ├── scripts/
 │   ├── bug_gate.py       # Blocks unmasked secrets, missing screenshots & duplicate bugs
 │   └── git_gate.py       # Blocks direct main pushes, leaked secrets, raw locators & sleeps
-├── fetch_jira.py         # Jira REST API v3 client & .docx test plan builder
-├── CLAUDE.md             # One-command UI & API pipeline shortcuts
+├── fetch_jira.py         # Jira REST API v3 client, Figma/attachment extractor & .docx/.html builder
+├── CLAUDE.md             # One-command UI, API & Figma audit pipeline shortcuts
 ├── .gitignore
 └── README.md
 ```

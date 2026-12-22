@@ -1,4 +1,5 @@
 import os
+import re
 import sys
 import json
 import base64
@@ -21,8 +22,15 @@ def extract_text(node):
     if isinstance(node, str):
         return node
     if isinstance(node, dict):
+        if node.get("type") == "inlineCard":
+            return node.get("attrs", {}).get("url", "")
         if node.get("type") == "text":
-            return node.get("text", "")
+            text = node.get("text", "")
+            for mark in node.get("marks", []):
+                if mark.get("type") == "link" and mark.get("attrs", {}).get("href"):
+                    href = mark["attrs"]["href"]
+                    return href if text == href else f"{text} ({href})"
+            return text
         parts = [extract_text(child) for child in node.get("content", [])]
         sep = "\n" if node.get("type") in ("paragraph", "bulletList", "orderedList", "listItem", "heading") else ""
         return sep.join(p for p in parts if p)
@@ -52,8 +60,25 @@ def fetch_ticket(ticket):
         for c in fields.get("comment", {}).get("comments", [])
     ]
 
+    raw_blob = json.dumps(raw)
+    figma_links = sorted(set(re.findall(r"https://(?:www\.)?figma\.com/(?:file|design|proto)/[^\s\"'\\)]+", raw_blob)))
+
+    ticket_key = raw.get("key") or ticket
+    att_dir = f"jira-data/{ticket_key}-attachments"
+    downloaded_attachments = []
+    for att in fields.get("attachment", []):
+        mime = att.get("mimeType", "")
+        if mime.startswith("image/"):
+            os.makedirs(att_dir, exist_ok=True)
+            att_url = att.get("content")
+            att_path = f"{att_dir}/{att.get('filename')}"
+            att_req = urllib.request.Request(att_url, headers={"Authorization": f"Basic {auth}"})
+            with urllib.request.urlopen(att_req) as r, open(att_path, "wb") as out:
+                out.write(r.read())
+            downloaded_attachments.append(att_path)
+
     clean_data = {
-        "key": raw.get("key"),
+        "key": ticket_key,
         "project": fields.get("project", {}).get("name"),
         "issue_type": fields.get("issuetype", {}).get("name"),
         "status": fields.get("status", {}).get("name"),
@@ -61,6 +86,8 @@ def fetch_ticket(ticket):
         "summary": fields.get("summary"),
         "description": extract_text(fields.get("description")),
         "labels": fields.get("labels", []),
+        "figma_links": figma_links,
+        "attachments": downloaded_attachments,
         "comments": comments
     }
 
@@ -68,7 +95,7 @@ def fetch_ticket(ticket):
     out_path = f"jira-data/{clean_data['key']}.json"
     with open(out_path, "w") as f:
         json.dump(clean_data, f, indent=2)
-    print(f"Saved clean ticket to {out_path}")
+    print(f"Saved clean ticket to {out_path} (Figma links: {len(figma_links)}, Images: {len(downloaded_attachments)})")
 
 
 def build_docx(json_path, output_path=None):
@@ -269,7 +296,7 @@ def create_bug(bug_json_path):
 
     shot = data.get("screenshot_path")
     if shot and os.path.exists(shot):
-        boundary = "----QABugBoundary" + base64.b16encode(os.urandom(8)).decode()
+        boundary = "----QABugBoundary" + base64.b64encode(os.urandom(8)).decode()
         with open(shot, "rb") as f:
             file_bytes = f.read()
         body = (
