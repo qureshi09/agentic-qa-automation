@@ -103,6 +103,11 @@ Run full API QA for QP-5
 ### Option C: Run Standalone Figma vs. Live UI Design Audit
 ```text
 Run figma-ui-auditor for QP-4. Fetch the Figma design from Jira, compare it with the live website, list all issues, and ask me which ones to report in Jira. Do NOT run the full QA pipeline.
+
+OR
+
+Use figma-ui-auditor: Compare this attached design screenshot
+ with <website url> for <module name> and list down any UI discrepancies.
 ```
 
 ---
