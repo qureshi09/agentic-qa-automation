@@ -25,10 +25,14 @@ When asked to compare a design with the live website (either via a Jira ticket l
    - **Browser Mode Prompt (Headless vs. Headed):** Before starting live browser capture, if the user has not already specified a browser mode in the prompt, **STOP and ask the user** whether they want to run Playwright in **headless** (background/faster) or **headed** (visible browser window so live actions can be watched) mode.
    - **Target URL:** If the user explicitly provided a URL in the prompt (e.g., `https://www.myco.io`), use that URL; otherwise read `APP_BASE_URL` from root `.env` (never hardcode credentials).
    - Navigate to the target page using `browser_navigate` and open/navigate to the requested module or screen.
-   - **Dynamic `.env` Input vs. Report Masking:**
-     - Read `APP_EMAIL`, `APP_NUMBER`, and `APP_PASSWORD` dynamically from root `.env` at runtime—never hardcode literal numbers, credentials, or fallback `0000` masks when `APP_NUMBER` is present.
-     - **Live Input / Auth Step:** Enter the actual `APP_NUMBER` (and `APP_EMAIL` / `APP_PASSWORD` when required by the flow) inside the Playwright input/auth action so real validation and state transitions are exercised.
-     - **Report & Screenshot Masking (Last-4 Digits Only):** Never print or log raw `APP_NUMBER`, `APP_EMAIL`, or `APP_PASSWORD` in prompts, console output, HTML reports, or Jira payloads. Derive `MASKED_NUMBER` dynamically from `APP_NUMBER` digits as `***<last4>` (fallback to `Guest` only if absent). Capture the clean live screenshot first, then apply a post-capture cover patch + `***<last4>` label over any visible phone number during annotation/report generation (avoid mutating strict `type="tel"` inputs in-DOM if it breaks validation or layout).
+   - **Semantic `.env` Input Routing & Report Masking:**
+     - Read `APP_EMAIL`, `APP_NUMBER`, and `APP_PASSWORD` dynamically from root `.env` at runtime—never hardcode literal numbers, credentials, selectors, or fallback `0000` masks.
+     - **Semantic Field Matching (No Hardcoded Selectors/Flows):** Before filling any input, infer the active field's *kind* from its semantics (`type`, `inputmode`, `autocomplete`, `name`, `placeholder`, active tab, or nearby label):
+       - Phone/tel semantics -> use `APP_NUMBER` (if present).
+       - Email/username semantics -> use `APP_EMAIL` (only fall back to `APP_NUMBER` if `APP_EMAIL` is absent or itself phone-formatted/numeric).
+       - Password/secret semantics -> use `APP_PASSWORD` (when required by the flow).
+       - Unmatched or missing-credential semantics -> do **not** cross-fill a mismatched credential type; skip or note the missing input kind.
+     - **Pattern-Based Report & Screenshot Masking:** Never print or log raw `APP_NUMBER`, `APP_EMAIL`, or `APP_PASSWORD` in prompts, console output, HTML reports, or Jira payloads. During annotation/report generation, apply pattern-based redaction over captured images and text: derive `***<last4>` dynamically from phone/digit strings (`APP_NUMBER` when present; fallback to `Guest` only if absent), mask email local parts (e.g., `a***@domain.com`), and redact any tokens/secrets. Avoid mutating strict inputs in-DOM if it breaks validation or layout.
    - **Viewport Matching:** Resize the viewport (`browser_resize`) to match the design's aspect ratio/resolution (default `1440x900` for desktop, or match the uploaded screenshot's proportions).
    - **State Normalization (Best Practice):** Before taking a screenshot, ensure the live UI matches the design's interaction state—if the design shows unfocused/resting inputs, blur any auto-focused input via `browser_evaluate` (`document.activeElement?.blur()`) and wait briefly for CSS transitions/animations to settle.
    - Save the expected design reference locally as `automation/screenshots/DESIGN_<AUDIT-ID>_expected.png` (if not already present).
@@ -54,14 +58,14 @@ When asked to compare a design with the live website (either via a Jira ticket l
    - Stop immediately.
 
 5. **Generate Audit Report & Decide Next Step:**
-   - **Annotate Comparison Images First (Python / Pillow):** Before building the HTML report, run `scripts/annotate_audit_shots.py` (or inline `.venv/bin/python -c ...`) on each generated `COMPARE_<AUDIT-ID>_*.png` (and optional zoom crop) to draw **red (`#e53935` / `rgb(229,57,53)`)** bounding boxes, pointer lines, and pill badges (`#`, `UI-ID`) around every discrepant region on the live/comparison side, and apply the dynamically derived `***<last4>` PII mask patch over any visible phone number (with enough left-gutter padding so badges never clip). Save the annotated output as a new versioned filename (e.g., `COMPARE_<AUDIT-ID>_state1_annotated.png`) so browsers never serve stale un-annotated images from cache.
-   - Save a clean HTML report to `reports/<AUDIT-ID>-figma-audit.html` summarizing the design source, live URL, masked test-account note (`***<last4>`), and every genuine discrepancy, and open it via `open reports/<AUDIT-ID>-figma-audit.html`.
-   - **Red Defect Marking on Comparison Screenshots:** Ensure every `COMPARE_<AUDIT-ID>_*_annotated.png` referenced in the report visually displays red (`#e53935`) boxes/callouts around the defects and masked phone numbers (`***<last4>`).
+   - **Annotate Comparison Images First (Inline Python / Pillow):** Before building the HTML report, run an inline `.venv/bin/python -c ...` Pillow pass on each generated `COMPARE_<AUDIT-ID>_*.png` (and optional zoom crop) to add generous outer left/right/top/bottom canvas padding so callout badges and leader lines never clip, draw **red (`#e53935` / `rgb(229,57,53)`)** bounding boxes, pointer lines, and non-overlapping pill badges (`#`, `UI-ID`) around every discrepant region on the live/comparison side, and apply pattern-based redaction (`***<last4>` for phone/digit values, masked emails) over visible sensitive values. Save the annotated output as a new versioned filename (e.g., `COMPARE_<AUDIT-ID>_state1_annotated.png`) so browsers never serve stale un-annotated images from cache.
+   - Save a clean HTML report to `reports/<AUDIT-ID>-figma-audit.html` summarizing the design source, live URL, masked test-account note, and every genuine discrepancy, and open it via `open reports/<AUDIT-ID>-figma-audit.html`.
+   - **Red Defect Marking on Comparison Screenshots:** Ensure every `COMPARE_<AUDIT-ID>_*_annotated.png` referenced in the report visually displays red (`#e53935`) boxes/callouts around the defects and masked sensitive values (`***<last4>`).
    - In the **Screenshots** section of the HTML report, always stack blocks vertically (one per line/row, never side-by-side in one flex row) in this exact order:
      1. **Expected Design** (`<figure class="shot-row">` with `DESIGN_<AUDIT-ID>_expected.png` alone).
      2. **Expected vs. Live Comparison** (on the next line, `<figure class="shot-row">` with `COMPARE_<AUDIT-ID>_state1_annotated.png` plus a **primary-only** linked **Issues in this screenshot** mapping).
      3. **Zoomed Comparison (if captured)** (on the next line, `<figure class="shot-row">` with `COMPARE_<AUDIT-ID>_zoom_annotated.png` plus its **primary-only** linked issue mapping).
-     4. **Live (as detected, if applicable)** (on the next line, `<figure class="shot-row">` with `LIVE_<AUDIT-ID>_ui_audit.png` — masked/annotated if a phone number is visible).
+     4. **Live (as detected, if applicable)** (on the next line, `<figure class="shot-row">` with `LIVE_<AUDIT-ID>_ui_audit.png` — masked/annotated if sensitive values are visible).
    - **Zero-Repetition Mapping Rule:** Assign each `UI-ID` to **only one** primary comparison screenshot (the one providing the clearest direct evidence) so the same issue rows are never repeated across multiple screenshot sidebars. For any secondary comparison screenshot (e.g., State 2 or zoom), show only a concise count/note such as `"Also visible in State 2: UI-01, UI-06..UI-10 (see primary links above)"` instead of repeating the full sub-table.
    - Include CSS ensuring vertical stacking, red defect badges/links, and comparison-with-issues layout:
      ```css
@@ -107,6 +111,6 @@ When asked to compare a design with the live website (either via a Jira ticket l
        "labels": ["qa-automation", "playwright", "ui-figma"]
      }
      ```
-   - Before running `bug_gate.py` / `fetch_jira.py`, verify that no JSON field contains raw `APP_NUMBER`, `APP_EMAIL`, or `APP_PASSWORD` values—only `***<last4>` derived from `.env` for phone numbers.
+   - Before running `bug_gate.py` / `fetch_jira.py`, verify that no JSON field contains raw `APP_NUMBER`, `APP_EMAIL`, or `APP_PASSWORD` values—only masked representations (`***<last4>` for phone/digit values, masked emails).
    - Run `.venv/bin/python scripts/bug_gate.py jira-data/<TICKET-KEY>-bug-UI-0X.json && .venv/bin/python fetch_jira.py --create-bug jira-data/<TICKET-KEY>-bug-UI-0X.json` via Bash for each selected issue.
    - Report the created Jira Bug key(s), parent link, and attached screenshot confirmation.
