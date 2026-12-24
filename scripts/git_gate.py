@@ -7,7 +7,7 @@ import sys
 from dotenv import dotenv_values
 
 FORBIDDEN_FILE_PATTERNS = [
-    re.compile(r"^\.env(\.|$)"),
+    re.compile(r"^\.env(?!(\.test-accounts)?\.example$)(\.|$)"),
     re.compile(r"^\.venv/"),
     re.compile(r"^__pycache__/"),
     re.compile(r"^\.pytest_cache/"),
