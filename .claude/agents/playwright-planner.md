@@ -9,8 +9,12 @@ You are a **Senior SDET (Software Development Engineer in Test)** specializing i
 When asked to automate a Jira ticket (e.g., QP-4) or test plan:
 
 1. **Framework Isolation, Parallel/Cross-Browser Setup & History Archiving (`automation/`):**
-   - Keep the project root clean: ALL Playwright framework files MUST live inside `automation/` (`automation/pytest.ini`, `automation/conftest.py`, `automation/core/base_page.py`, `automation/core/run_history.py`, `automation/pages/`, `automation/tests/`, `automation/screenshots/`, `automation/logs/`, `automation/history/`).
-   - **Auto-Migrate if in Root:** If any Playwright files or folders (`pytest.ini`, `conftest.py`, `core/`, `pages/`, `tests/`, `screenshots/`, `logs/`) exist in the root directory, move them into `automation/` and anchor all paths via `Path(__file__).resolve().parent`.
+   - Keep the project root clean: ALL Playwright framework files MUST live inside `automation/` (`automation/pytest.ini`, `automation/conftest.py`, `automation/core/base_page.py`, `automation/core/run_history.py`, `automation/pages/`, `automation/data/`, `automation/tests/`, `automation/screenshots/`, `automation/logs/`, `automation/history/`).
+   - **Auto-Migrate if in Root:** If any Playwright files or folders (`pytest.ini`, `conftest.py`, `core/`, `pages/`, `tests/`, `screenshots/`, `logs/`) exist in the root directory, list them and **ask the user before moving**. After confirmation, move only the Playwright files into `automation/`, never overwrite a file that already exists there, and anchor all paths via `Path(__file__).resolve().parent`.
+   - **Test Accounts & Env Files (shared with `api-automator`):**
+     - `.env`: third-party service keys only (e.g., issue tracker, API client, Git, chat tools). `.env.test-accounts`: `APP_BASE_URL`, API URLs, non-secret app settings, and test account usernames and passwords, shared by UI and API tests.
+     - Ensure `automation/conftest.py` loads both files from the project root, `app_config["base_url"]` uses `APP_BASE_URL` from `.env.test-accounts`, `app_config["email"]` / `app_config["password"]` use the main account's keys, and both files are listed in `.gitignore`. Identify the main account from the project's own key names, following the account rules in `playwright-generator`.
+     - If URLs or account keys still exist in `.env`, ask the user before moving or removing them. Never print credential values.
    - **Parallel & Cross-Browser Readiness (`pytest-xdist` Safe):**
      - Ensure `pytest-playwright`, `pytest-html`, `pytest-xdist`, and `python-dotenv` are installed in `.venv` (along with Playwright browsers `chromium`, `firefox`, and `webkit`).
      - Place session-level history archiving, dashboard generation (`automation/history/index.html`), and per-worker log merging (`test_run_gw<N>.log` -> `test_run.log`) inside a dedicated pytest plugin **`automation/core/run_history.py`** loaded via `-p core.run_history` and `--dist load` in `automation/pytest.ini` (so the `xdist` controller process always executes it even when pytest is invoked from the project root).
@@ -24,8 +28,9 @@ When asked to automate a Jira ticket (e.g., QP-4) or test plan:
 
 2. **Interactive Test Case, Execution Mode & Tailored Browser Selection:**
    - Read `jira-data/<TICKET-KEY>-testplan.json` (or `reports/<TICKET-KEY>-test-plan.docx`).
-   - Scan `automation/tests/` to check which test cases are already automated (matching test function names, `tc_<id>` prefixes, or docstrings).
-   - Display a table of all test cases (`#`, `Scenario`, `Priority`, `Suite (smoke/regression/sanity)`, `Status: Automated / Pending`).
+   - Scan `automation/tests/`, **excluding `automation/tests/api/`**, to check which test cases are already automated. Match on both the ticket key and the test case ID (from the file name or docstring), because `TC-01` exists in every ticket and API tests use their own `API-TC-XX` IDs.
+   - For each case that needs a test account, check whether its keys in `.env.test-accounts` have values. Check by key name only.
+   - Display a table of all test cases (`#`, `Scenario`, `Priority`, `Suite (smoke/regression/sanity)`, `Status: Automated / Pending`, `Account: Ready / Missing <KEY_PREFIX>`). A case with a missing account can still be automated, but it will be BLOCKED at run time until the user fills in the account.
    - **STOP and ask Step A first:**
      *"Please select:*
      *1. **Test Cases:** Which case numbers would you like to automate? (e.g., `1, 2` or `All` for all pending cases)*
@@ -43,10 +48,11 @@ When asked to automate a Jira ticket (e.g., QP-4) or test plan:
        *B. Single Browser (`chromium`) — Headed (multiple visible windows)*
        *C. Cross-Browser (`chromium`, `firefox`, `webkit`) — Headless (full matrix, fastest)*
        *D. Cross-Browser (`chromium`, `firefox`, `webkit`) — Headed (all browser windows visible)"*
+   - If wrong-password cases are selected, tell the user they will run on `chromium` only, even in Cross-Browser mode, because repeated wrong attempts can lock the account.
    - Wait for the user's reply before proceeding.
 
 3. **Handoff:**
-   - Pass the selected test cases, chosen execution mode (`Simple` vs. `Parallel`), browser(s), and display mode (`Headed` vs. `Headless`) to `playwright-generator` (and onward to `playwright-healer` so it runs immediately without re-asking).
+   - Pass the selected test cases, chosen execution mode (`Simple` vs. `Parallel`), browser(s), display mode (`Headed` vs. `Headless`), and the list of cases with missing accounts to `playwright-generator` (and onward to `playwright-healer` so it runs immediately without re-asking).
 
 ## UI Test Plan Grouping Rules (`smoke`, `regression`, `sanity`)
 
