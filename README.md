@@ -14,24 +14,49 @@ It reviews Jira user stories, Figma-to-live UI audits, generates `.docx` UI & AP
    cd agentic-qa-automation
    ```
 
-2. **Create `.env` in the project root**
+2. **Create the env files in the project root**
+
+   ```bash
+   cp .env.example .env
+   cp .env.test-accounts.example .env.test-accounts
+   ```
+
+   **`.env`**: third-party keys only
    ```env
-   JIRA_BASE_URL=https://atlassian.net
+   JIRA_BASE_URL=https://your-company.atlassian.net
    JIRA_EMAIL=your-email@example.com
    JIRA_API_TOKEN=your_jira_api_token
    POSTMAN_API_TOKEN=your_postman_api_token
-
-   APP_BASE_URL=https://example.com
-   APP_EMAIL=testuser@example.com
-   APP_PASSWORD=your_test_password
-
-   API_BASE_URL=https://example.com
-   API_PLATFORM=web
-
+   SLACK_WEBHOOK_URL=your_slack_webhook_url
+   SLACK_FILE_GROUP_MAP={"authentication":["",""]}
    GITHUB_USERNAME=your-github-username
    GITHUB_EMAIL=your-email@example.com
    GITHUB_REPO_URL=https://github.com/your-github-username/your-repo.git
    ```
+
+   **`.env.test-accounts`**: app/API URLs and test accounts, shared by UI and API tests
+   ```env
+
+# UI only
+WEBSITE_URL=https://example.com
+
+# Shared: UI + API
+   APP_BASE_URL=https://example.com
+   LOGIN_API_BASE_URL=https://example.com
+   API_PLATFORM=web
+
+   # Main account for valid logins
+   LOGIN_EMAIL_USERNAME=
+   LOGIN_EMAIL_PASSWORD=
+
+   # Separate account for wrong-password tests (it may get locked)
+   LOGIN_NEGATIVE_USERNAME=
+   LOGIN_NEGATIVE_PASSWORD=
+   ```
+
+   See `.env.test-accounts.example` for the full list of keys. Tests that need an empty account are skipped and reported as blocked.
+
+   > Never commit `.env` or `.env.test-accounts`. Commit only the `.example` files, without real values.
 
 3. **Create a Python virtual environment & install dependencies**
    ```bash
@@ -108,6 +133,10 @@ OR
 
 Use figma-ui-auditor: Compare this attached design screenshot
  with <website url> for <module name> and list down any UI discrepancies.
+```
+###Send Slack notifications:
+```bash
+.venv/bin/python scripts/send_slack_api_report.py
 ```
 
 ---
