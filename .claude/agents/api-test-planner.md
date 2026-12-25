@@ -69,10 +69,8 @@ When given a Jira ticket number (e.g., QP-4), a story key already reviewed by `a
        {
          "group_name": "6.1 Positive & Contract / Schema Validation",
          "cases": [
-           ["API-TC-01", "AC-1", "POST /endpoint - Valid payload returns 200 & valid schema", "1. Send POST request with valid headers and JSON body
-2. Verify status code and response JSON schema", "Status 200 OK; response contains expected keys and valid data types", "P0", "smoke"],
-           ["API-TC-02", "AC-1", "GET /endpoint/health - Post-deploy contract check", "1. Send GET request with valid auth header
-2. Verify status and required response keys", "Status 200 OK; schema matches contract", "P0", "sanity"]
+           ["API-TC-01", "AC-1", "POST /endpoint - Valid payload returns 200 & valid schema", "1. Send POST request with valid headers and JSON body\n2. Verify status code and response JSON schema", "Status 200 OK; response contains expected keys and valid data types", "P0", "smoke"],
+           ["API-TC-02", "AC-1", "GET /endpoint/health - Post-deploy contract check", "1. Send GET request with valid auth header\n2. Verify status and required response keys", "Status 200 OK; schema matches contract", "P0", "sanity"]
          ]
        },
        {
@@ -98,8 +96,7 @@ When given a Jira ticket number (e.g., QP-4), a story key already reviewed by `a
        {
          "group_name": "6.5 Rate Limiting, Timeout & Error Payload Format",
          "cases": [
-           ["API-TC-08", "AC-5", "POST /endpoint - Burst requests trigger 429 or clean error JSON", "1. Send burst requests
-2. Check no stack trace leaks", "Status 429 or structured error JSON without stack trace", "P2", "regression"]
+           ["API-TC-08", "AC-5", "POST /endpoint - Burst requests trigger 429 or clean error JSON", "1. Send burst requests\n2. Check no stack trace leaks", "Status 429 or structured error JSON without stack trace", "P2", "regression"]
          ]
        }
      ],
