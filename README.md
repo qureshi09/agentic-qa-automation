@@ -140,7 +140,7 @@ Use figma-ui-auditor: Compare this attached design screenshot with <website url>
 
 ### Send Slack notifications:
 ```bash
-.venv/bin/python scripts/send_slack_api_report.py
+.venv/bin/python scripts/send_slack_report.py
 ```
 
 ---

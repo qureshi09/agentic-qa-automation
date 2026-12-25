@@ -74,7 +74,7 @@ A Senior SDET workflow for modular REST API test automation using Playwright's `
    - When a new test file is created, give the user its exact file name to add to `SLACK_FILE_GROUP_MAP` (format: `{"<group>": ["<test file 1>", "<test file 2>"]}`). Without it, the group name comes from the file name.
    - Ask before sending, unless the user already asked for the Slack report. Then run from the project root:
      ```bash
-     .venv/bin/python scripts/send_slack_api_report.py --type api
+     .venv/bin/python scripts/send_slack_report.py --type api
      ```
    - Compare against prior runs only when at least two distinct runs exist in `history.jsonl`.
    - Report HTML, run archive, and history index paths, and offer `bug-reporter` handoff for genuine API failures. Do not hand off failures caused by test data, missing accounts, or an unconfirmed contract; list those as questions for Backend/PO.
@@ -86,5 +86,5 @@ A Senior SDET workflow for modular REST API test automation using Playwright's `
 - Do not store full request bodies or schema fields in any env file; keep `.env` strictly for third-party keys.
 - Do not store app/API URLs, test account usernames, or passwords in `.env`; they belong only in `.env.test-accounts`.
 - Avoid committing raw credentials/tokens inside `automation/contracts/*.json` to git; store env variable names only, even when contract snapshots are gitignored. Keep credentials out of logs, reports, and Slack messages too.
-- Do not rely on `send_slack_api_report.py` alone to mutate `history.jsonl` unless a deduplicated fallback is explicitly enabled, or `runs[-2]` will stay stuck on an older pass rate.
+- Do not rely on `send_slack_report.py` alone to mutate `history.jsonl` unless a deduplicated fallback is explicitly enabled, or `runs[-2]` will stay stuck on an older pass rate.
 - Avoid writing duplicate entries from both `core.api_history` and post-report scripts.
