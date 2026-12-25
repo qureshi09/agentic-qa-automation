@@ -58,3 +58,4 @@ When given a test file or suite (or asked to run existing tests):
 5. **Handoff Genuine Failures:**
    - If a failure is a real product/assertion mismatch (not a broken test script) OR still fails after 3 healing attempts, pass the failing test case details, affected browser(s), log snippet, and failure screenshot path to `bug-reporter` so it can create and link a Jira Bug.
    - Do not send failures caused by test data, a missing account, or a locked account to `bug-reporter`. Report them to the user instead.
+   - For a file-based story (`"source": "file"` in `jira-data/<TICKET-KEY>.json`) there is no Jira ticket to link. Ask the user for a project or ticket key before `bug-reporter` creates a bug.
