@@ -129,6 +129,12 @@ Run full UI QA for QP-5
 Run full API QA for QP-5
 ```
 
+Or use a local story file instead of a Jira ticket:
+
+```text
+Run full API QA for stories/api/signup-story.txt
+```
+
 ### Option C: Run Standalone Figma vs. Live UI Design Audit
 ```text
 Run figma-ui-auditor for QP-4. Fetch the Figma design from Jira, compare it with the live website, list all issues, and ask me which ones to report in Jira. Do NOT run the full QA pipeline.
