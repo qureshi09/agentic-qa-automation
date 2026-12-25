@@ -7,7 +7,7 @@ import sys
 from dotenv import dotenv_values
 
 FORBIDDEN_FILE_PATTERNS = [
-    re.compile(r"^\.env(?!(\.test-accounts)?\.example$)(\.|$)"),
+    re.compile(r"^\.env(?!.*\.example$)(\.|$)"),  # .example files are allowed
     re.compile(r"^\.venv/"),
     re.compile(r"^__pycache__/"),
     re.compile(r"^\.pytest_cache/"),
@@ -18,6 +18,8 @@ FORBIDDEN_FILE_PATTERNS = [
 ]
 
 FORBIDDEN_CALLS = {"sleep", "wait_for_timeout"}
+SLEEP_ALLOWED_FILES = {"automation/core/otp_source.py", "automation/core/otp_provider.py"}  # wait for an OTP
+ENV_FILES = (".env", ".env.test-accounts")
 
 
 def run(cmd: list[str]) -> subprocess.CompletedProcess:
@@ -52,10 +54,11 @@ def check_secrets_in_diff() -> None:
     ]
     added_text = "\n".join(added_lines)
 
-    for key, val in dotenv_values(".env").items():
-        clean_val = (val or "").strip()
-        if len(clean_val) >= 4 and clean_val in added_text:
-            sys.exit(f"GATE BLOCKED: Hardcoded .env value ({key}) found in diff. Read from .env.")
+    for env_file in ENV_FILES:
+        for key, val in dotenv_values(env_file).items():
+            clean_val = (val or "").strip()
+            if len(clean_val) >= 4 and clean_val in added_text:
+                sys.exit(f"GATE BLOCKED: Hardcoded {env_file} value ({key}) found in diff. Read it from {env_file}.")
 
     # URL rule applies only to added lines in automation/**/*.py
     py_pathspec = ":(glob)automation/**/*.py"
@@ -69,7 +72,7 @@ def check_secrets_in_diff() -> None:
         if line.startswith("+") and not line.startswith("+++")
     )
     if re.search(r"https?://[^\s'\"]+", py_added):
-        sys.exit("GATE BLOCKED: Hardcoded URL (http:// or https://) detected in diff. Read from .env.")
+        sys.exit("GATE BLOCKED: Hardcoded URL (http:// or https://) detected in diff. Read from .env.test-accounts.")
 
 
 def audit_python_ast() -> None:
@@ -90,7 +93,8 @@ def audit_python_ast() -> None:
                     elif isinstance(node.func, ast.Name):
                         func_name = node.func.id
 
-                    if func_name in FORBIDDEN_CALLS:
+                    sleep_allowed = func_name == "sleep" and fpath.replace(os.sep, "/") in SLEEP_ALLOWED_FILES
+                    if func_name in FORBIDDEN_CALLS and not sleep_allowed:
                         sys.exit(f"GATE BLOCKED: Forbidden static wait '{func_name}()' in {fpath}:{node.lineno}")
 
                     if func_name == "locator":
@@ -104,9 +108,8 @@ def audit_python_ast() -> None:
                     if node.name.startswith("test_tc_"):
                         tc_id = "_".join(node.name.split("_")[:3])
                     elif node.name.startswith("test_api_"):
-                        m = re.search(r"(tc_\d+)", node.name)
-                        if m:
-                            tc_id = f"api_{m.group(1)}"
+                        # One API-TC can have several tests, so only an identical name is a duplicate.
+                        tc_id = node.name
 
                     if tc_id:
                         key = f"{os.path.basename(fpath)}::{tc_id}"

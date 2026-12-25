@@ -9,6 +9,7 @@ It reviews Jira user stories, Figma-to-live UI audits, generates `.docx` UI & AP
 ## Step 1: Environment & Dependencies Setup
 
 1. **Clone the repository**
+
    ```bash
    git clone https://github.com/qureshi09/agentic-qa-automation.git
    cd agentic-qa-automation
@@ -22,6 +23,7 @@ It reviews Jira user stories, Figma-to-live UI audits, generates `.docx` UI & AP
    ```
 
    **`.env`**: third-party keys only
+
    ```env
    JIRA_BASE_URL=https://your-company.atlassian.net
    JIRA_EMAIL=your-email@example.com
@@ -35,12 +37,12 @@ It reviews Jira user stories, Figma-to-live UI audits, generates `.docx` UI & AP
    ```
 
    **`.env.test-accounts`**: app/API URLs and test accounts, shared by UI and API tests
+
    ```env
+   # UI only
+   WEBSITE_URL=https://example.com
 
-# UI only
-WEBSITE_URL=https://example.com
-
-# Shared: UI + API
+   # Shared: UI + API
    APP_BASE_URL=https://example.com
    LOGIN_API_BASE_URL=https://example.com
    API_PLATFORM=web
@@ -59,6 +61,7 @@ WEBSITE_URL=https://example.com
    > Never commit `.env` or `.env.test-accounts`. Commit only the `.example` files, without real values.
 
 3. **Create a Python virtual environment & install dependencies**
+
    ```bash
    python3 -m venv .venv
    source .venv/bin/activate
@@ -67,6 +70,7 @@ WEBSITE_URL=https://example.com
    ```
 
 4. **Verify CLI utilities & policy gates**
+
    ```bash
    .venv/bin/python fetch_jira.py --help
    .venv/bin/python scripts/git_gate.py --allow-direct-main
@@ -131,10 +135,10 @@ Run figma-ui-auditor for QP-4. Fetch the Figma design from Jira, compare it with
 
 OR
 
-Use figma-ui-auditor: Compare this attached design screenshot
- with <website url> for <module name> and list down any UI discrepancies.
+Use figma-ui-auditor: Compare this attached design screenshot with <website url> for <module name> and list down any UI discrepancies.
 ```
-###Send Slack notifications:
+
+### Send Slack notifications:
 ```bash
 .venv/bin/python scripts/send_slack_api_report.py
 ```
